@@ -13,7 +13,8 @@ except Exception:
 
 try:
     from . import utils
-except Exception:
+except ImportError:
+    # run as a script (not as a package), e.g. by coverage_report_single.py
     import utils
 
 
