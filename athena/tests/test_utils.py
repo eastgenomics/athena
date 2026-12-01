@@ -73,3 +73,121 @@ class TestCleanIndication(TestCase):
             utils.clean_indication("some_other_indication"),
             "some_other_indication"
         )
+
+
+class TestParsePanelString(TestCase):
+    """
+    Tests for utils.parse_panel_string
+
+    Splits the ';' separated panel string from eggd_dias_batch into
+    panels (kept whole, with version) and HGNC IDs
+    """
+
+    def test_single_panel_kept_with_version(self):
+        self.assertEqual(
+            utils.parse_panel_string("PARP inhibitor (breast)_2.0"),
+            (["PARP inhibitor (breast)_2.0"], [])
+        )
+
+    def test_single_genes(self):
+        self.assertEqual(
+            utils.parse_panel_string("_HGNC:21698;_HGNC:22788"),
+            ([], ["HGNC:21698", "HGNC:22788"])
+        )
+
+    def test_genes_without_leading_underscore(self):
+        self.assertEqual(
+            utils.parse_panel_string("HGNC:21698; HGNC:22788"),
+            ([], ["HGNC:21698", "HGNC:22788"])
+        )
+
+    def test_mixed_panels_and_genes_keep_order(self):
+        self.assertEqual(
+            utils.parse_panel_string("Panel A_1.0;_HGNC:1234;Panel B_2.1"),
+            (["Panel A_1.0", "Panel B_2.1"], ["HGNC:1234"])
+        )
+
+    def test_unexpected_format_kept_whole(self):
+        self.assertEqual(
+            utils.parse_panel_string("Some panel v2"),
+            (["Some panel v2"], [])
+        )
+
+    def test_empty_items_ignored(self):
+        self.assertEqual(
+            utils.parse_panel_string("Panel A_1.0;; "),
+            (["Panel A_1.0"], [])
+        )
+
+
+class TestFormatPanelString(TestCase):
+    """
+    Tests for utils.format_panel_string
+
+    Formats the panel string for display in the report summary and the
+    clinical report summary (Gene panel(s)) section
+    """
+
+    def test_single_panel_version_shown_as_v(self):
+        self.assertEqual(
+            utils.format_panel_string(
+                "Inherited breast cancer and ovarian cancer_2.5"
+            ),
+            "Inherited breast cancer and ovarian cancer v2.5"
+        )
+
+    def test_single_genes_comma_separated(self):
+        self.assertEqual(
+            utils.format_panel_string("_HGNC:21698;_HGNC:22788"),
+            "HGNC:21698, HGNC:22788"
+        )
+
+    def test_panels_then_genes(self):
+        self.assertEqual(
+            utils.format_panel_string("Panel A_1.0;_HGNC:1234;Panel B_2.1"),
+            "Panel A v1.0; Panel B v2.1; HGNC:1234"
+        )
+
+    def test_panel_name_containing_underscore_splits_on_last(self):
+        self.assertEqual(
+            utils.format_panel_string("Panel_with_underscores_3.12"),
+            "Panel_with_underscores v3.12"
+        )
+
+    def test_panel_without_version_kept_whole(self):
+        self.assertEqual(
+            utils.format_panel_string("Some panel v2"),
+            "Some panel v2"
+        )
+
+
+class TestGetTests(TestCase):
+    """
+    Tests for utils.get_tests
+
+    Gets the test(s) (R code and name) from the ';' separated clinical
+    indication string, skipping single genes
+    """
+
+    def test_single_test(self):
+        self.assertEqual(
+            utils.get_tests(
+                "R208.1_Inherited breast cancer and ovarian cancer_P"
+            ),
+            ["R208.1 Inherited breast cancer and ovarian cancer"]
+        )
+
+    def test_single_genes_return_empty(self):
+        self.assertEqual(utils.get_tests("_HGNC:21698;_HGNC:22788"), [])
+
+    def test_multiple_tests_and_genes(self):
+        self.assertEqual(
+            utils.get_tests("R1.1_some_indication_G;_HGNC:1234;R22.3_other_P"),
+            ["R1.1 some_indication", "R22.3 other"]
+        )
+
+    def test_unexpected_format_kept_cleaned(self):
+        self.assertEqual(
+            utils.get_tests("some_other_indication"),
+            ["some_other_indication"]
+        )

@@ -1,3 +1,4 @@
+import html
 import os
 import pandas as pd
 from pathlib import Path
@@ -9,6 +10,11 @@ try:
 except Exception:
     # Fallback to top-level import for environments that import modules directly
     from version import VERSION
+
+try:
+    from . import utils
+except Exception:
+    import utils
 
 
 class loadData():
@@ -327,15 +333,49 @@ class loadData():
 
 
     @staticmethod
-    def get_panel_name(panel):
+    def get_panel_name(panel, panel_name=None, indication=None):
         """
-        Get panel name from panel bed file for displaying in the report
+        Get panel details for displaying in the report summary.
+
+        If panel_name is given (the ';' separated panel string from
+        eggd_dias_batch, e.g. "PARP inhibitor (breast)_2.0" or
+        "_HGNC:21698;_HGNC:22788") it is split out into:
+            - Test(s): test(s) (R code and name) from indication (line
+                omitted if there are none, i.e. single genes or no
+                indication)
+            - Panel(s) / gene(s) included in report: panel name(s) with
+                version (as "name vX") and / or comma separated HGNC IDs
+        Otherwise a single panel(s) / gene(s) line is derived from the
+        panel bed file name.
+
         Args:
             - panel (file): panel bed file
+            - panel_name (str): ';' separated panel name(s) with version
+                and / or HGNC IDs
+            - indication (str): ';' separated clinical indication(s)
         Returns:
             - panel (str): HTML formatted str for displaying in report
         """
-        if panel is not None:
+        if panel_name and panel_name.strip():
+            lines = []
+
+            if indication and indication.strip():
+                tests = utils.get_tests(indication)
+                if tests:
+                    lines.append(("Test(s)", "; ".join(tests)))
+
+            lines.append(
+                (
+                    "Panel(s) / gene(s) included in report",
+                    utils.format_panel_string(panel_name)
+                )
+            )
+
+            panel = "\n".join([
+                f"<li>{label}: <b>{html.escape(value)}</b></li>"
+                for label, value in lines
+            ])
+        elif panel is not None:
             panel_name = Path(panel).stem
 
             # format according to output of

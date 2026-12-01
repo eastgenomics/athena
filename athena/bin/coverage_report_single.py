@@ -8,6 +8,7 @@ Jethro Rainford 200722
 
 import argparse
 import base64
+import html
 import math
 import matplotlib
 # use agg instead of tkinter for pyplot backend
@@ -991,7 +992,7 @@ class generateReport():
 
     def write_summary(
         self, cov_summary, panel_pct_coverage, output_prefix, write_file=None,
-        indication=None
+        indication=None, panel_name=None
     ):
         """
         Write summary paragraph with sequencing details and list of
@@ -1003,8 +1004,13 @@ class generateReport():
             - panel_pct_coverage (str): % coverage of panel as str
             - output_prefix (str): file name prefix from args.output
             - write_file (bool): Boolean for writing summary into .txt
-            - indication (str): clinical indication string to add into
-                the clinical report summary section (default: None)
+            - indication (str): raw ';' separated clinical indication
+                string. If panel_name is given, the test(s) in it are
+                displayed as Test(s), otherwise the cleaned string is
+                displayed as Gene panel(s) (default: None)
+            - panel_name (str): ';' separated panel name(s) with version
+                and / or HGNC IDs, displayed as Gene panel(s) in the
+                clinical report summary section (default: None)
         Returns:
             - summary_text (str): summary text with req. HTML markup
 
@@ -1021,7 +1027,16 @@ class generateReport():
         max-height:500px;"><div id="summary_text" style="font-size: 14px;
         padding-bottom: 15px; padding-top:10px">"""
 
-        if indication:
+        if panel_name and panel_name.strip():
+            tests = utils.get_tests(indication) if indication else []
+            if tests:
+                tests_text = html.escape("; ".join(tests))
+                summary_text += f"Test(s): {tests_text}<br></br>"
+
+            panel_text = html.escape(utils.format_panel_string(panel_name))
+            summary_text += f"Gene panel(s): {panel_text}<br></br>"
+        elif indication:
+            indication = utils.clean_indication(indication)
             summary_text += f"Gene panel(s): {indication}<br></br>"
 
         sub90 = ""
@@ -1345,7 +1360,7 @@ class generateReport():
         print(f"Output report written to {outfile}")
 
 
-def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, panel, per_base_coverage=None):
+def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, panel, per_base_coverage=None, panel_name=None, indication=None):
     """
     Load in raw coverage data, coverage stats file and template.
 
@@ -1361,6 +1376,10 @@ def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, 
         - panel (file): panel bed file used for annotation, used to
                         display panel name in report if passed
         - per_base_coverage: per base coverage from mosdepth
+        - panel_name (str): ';' separated panel name(s) with version and / or
+                        HGNC IDs, displayed instead of name derived from panel
+        - indication (str): ';' separated clinical indication(s), used to
+                        display R code(s) when panel_name is given
 
     Returns:
         - cov_stats (df): df of coverage stats for each exon
@@ -1391,7 +1410,7 @@ def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, 
     )
     flagstat, build = load.get_build_and_stats(gene_stats)
     version = load.get_athena_ver()
-    panel = load.get_panel_name(panel)
+    panel = load.get_panel_name(panel, panel_name, indication)
     vcfs = load.get_snp_vcfs(snp_vcfs)
 
     # check if given low coverage threshold is valid
@@ -1468,6 +1487,16 @@ def parse_args():
         help='(Optional) Panel bed file used from annotation, if passed\
         name of file will be displayed in report to show what\
         panel(s) / gene(s) were included.',
+        required=False
+    )
+    parser.add_argument(
+        '--panel_name', nargs='?', type=str,
+        help='(Optional) ";" separated panel name(s) with version and / or\
+        HGNC IDs, e.g. "PARP inhibitor (breast)_2.0" or\
+        "_HGNC:21698;_HGNC:22788". If given, the report summary and the\
+        clinical report summary show the test(s) (from --indication,\
+        omitted if none) and the panel name(s) with version (as "name vX")\
+        / genes instead of the name derived from the --panel bed file.',
         required=False
     )
     parser.add_argument(
@@ -1550,11 +1579,10 @@ def main():
             args.raw_coverage,
             args.snps,
             args.panel,
-            args.per_base_coverage
+            args.per_base_coverage,
+            args.panel_name,
+            args.indication
         )
-
-    if args.indication:
-        args.indication = utils.clean_indication(args.indication)
 
     # get total cores available
     num_cores = multiprocessing.cpu_count()
@@ -1650,7 +1678,7 @@ def main():
         # summary text to be included
         summary_text = report.write_summary(
             cov_summary, panel_pct_coverage, args.sample_name,
-            args.summary_file, args.indication
+            args.summary_file, args.indication, args.panel_name
         )
     else:
         summary_text = ""
