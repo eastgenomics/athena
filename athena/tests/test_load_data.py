@@ -10,6 +10,122 @@ import pandas.testing as pd_testing
 from bin.load_data import loadData
 
 
+class TestGetPanelName(TestCase):
+    """
+    Tests for loadData.get_panel_name
+
+    Function returns the HTML list item displaying the panel(s) / gene(s)
+    in the report summary, from either the given panel_name string or
+    the panel bed file name
+    """
+
+    prefix = "<li>Panel(s) / gene(s) included in report: "
+
+    def test_name_derived_from_single_panel_bed(self):
+        """
+        Test that with no panel_name the name is derived from the bed file
+        """
+        self.assertEqual(
+            loadData.get_panel_name("R208.1_b38.bed"),
+            f"{self.prefix}<b>R208.1</b></li>"
+        )
+
+    def test_name_derived_from_multi_panel_bed(self):
+        """
+        Test that multiple panels / genes in the bed file name joined
+        with && are each displayed
+        """
+        self.assertEqual(
+            loadData.get_panel_name("_HGNC:21698&&_HGNC:22788_b38.bed"),
+            f"{self.prefix}<b>HGNC:21698,&nbspHGNC:22788</b></li>"
+        )
+
+    def test_single_gms_panel(self):
+        """
+        Test that a GMS panel test shows the test and panel name with version
+        """
+        self.assertEqual(
+            loadData.get_panel_name(
+                "R208.1_b38.bed",
+                "Inherited breast cancer and ovarian cancer_2.5",
+                "R208.1_Inherited breast cancer and ovarian cancer_P"
+            ),
+            "<li>Test(s): <b>R208.1 Inherited breast cancer and ovarian cancer</b></li>\n"
+            f"{self.prefix}<b>Inherited breast cancer and ovarian cancer v2.5</b></li>"
+        )
+
+    def test_multiple_single_genes(self):
+        """
+        Test that single gene tests have no test(s) line, and show comma
+        separated HGNC IDs
+        """
+        self.assertEqual(
+            loadData.get_panel_name(
+                "_HGNC:21698&&_HGNC:22788_b38.bed",
+                "_HGNC:21698;_HGNC:22788",
+                "_HGNC:21698;_HGNC:22788"
+            ),
+            f"{self.prefix}<b>HGNC:21698, HGNC:22788</b></li>"
+        )
+
+    def test_multiple_panels_and_genes(self):
+        """
+        Test that multiple panels and genes in one report are listed in order
+        """
+        self.assertEqual(
+            loadData.get_panel_name(
+                None,
+                "Panel A_3.0;Panel B_4.2;_HGNC:1234",
+                "R1.1_Panel A_P;R2.1_Panel B_G;_HGNC:1234"
+            ),
+            "<li>Test(s): <b>R1.1 Panel A; R2.1 Panel B</b></li>\n"
+            f"{self.prefix}<b>Panel A v3.0; Panel B v4.2; HGNC:1234</b></li>"
+        )
+
+    def test_no_indication_omits_tests_line(self):
+        """
+        Test that the test(s) line is omitted if no indication is given
+        """
+        self.assertEqual(
+            loadData.get_panel_name(None, "PARP inhibitor (breast)_2.0"),
+            f"{self.prefix}<b>PARP inhibitor (breast) v2.0</b></li>"
+        )
+
+    def test_unparseable_panel_name_shown_whole(self):
+        """
+        Test that a panel without a version suffix is shown whole
+        """
+        self.assertEqual(
+            loadData.get_panel_name(None, "Some panel v2", "R1.1_Some panel_P"),
+            "<li>Test(s): <b>R1.1 Some panel</b></li>\n"
+            f"{self.prefix}<b>Some panel v2</b></li>"
+        )
+
+    def test_panel_name_html_escaped(self):
+        """
+        Test that HTML special characters in panel_name are escaped
+        """
+        self.assertEqual(
+            loadData.get_panel_name(None, "Panel <A> & B_1.0"),
+            f"{self.prefix}<b>Panel &lt;A&gt; &amp; B v1.0</b></li>"
+        )
+
+    def test_whitespace_panel_name_falls_back_to_bed(self):
+        """
+        Test that an empty / whitespace only panel_name is ignored
+        """
+        self.assertEqual(
+            loadData.get_panel_name("R208.1_b38.bed", "  "),
+            f"{self.prefix}<b>R208.1</b></li>"
+        )
+
+    def test_no_panel_or_panel_name_returns_empty_string(self):
+        """
+        Test that nothing is displayed if neither are given
+        """
+        self.assertEqual(loadData.get_panel_name(None, None), "")
+
+
 class TestLoadDataFile(TestCase):
     """
     Tests for utils.load_data_file

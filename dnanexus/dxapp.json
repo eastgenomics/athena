@@ -3,7 +3,7 @@
   "title": "eggd_athena",
   "summary": "DNAnexus app of Athena",
   "dxapi": "1.0.0",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "authorizedUsers": [
       "org-emee_1"
   ],
@@ -98,6 +98,13 @@
       "class": "boolean",
       "default": true,
       "help": "Display panel(s) / gene(s) from name of panel bed file. Default: True"
+    },
+    {
+      "name": "panel_name",
+      "label": "Panel name and version",
+      "class": "string",
+      "optional": true,
+      "help": "';' separated panel name(s) with version and / or HGNC IDs, as given to the variant workbook (e.g. 'PARP inhibitor (breast)_2.0' or '_HGNC:21698;_HGNC:22788'). If given, the report summary and clinical report summary show Test(s) (from indication; omitted if there are none) and Panel(s) / gene(s) (panel name(s) as 'name vX' and / or HGNC IDs) instead of the panel name derived from the panel bed file name."
     },
     {
       "name": "panel_filters",

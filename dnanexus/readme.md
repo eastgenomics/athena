@@ -46,6 +46,7 @@ n.b. check [Athena][athena-url] readme for required formats of input files, spec
 - `limit`: number of genes in panel at which to not generate full gene plots, for large panels this may take a long time and will result in larger output report file size.
 - `indication`: string of clinical indication to display in clinical summary text
 - `panel`: boolean option to display panel used in report (default: True)
+- `panel_name`: `;` separated panel name(s) with version and / or HGNC IDs (e.g. `PARP inhibitor (breast)_2.0`, or `_HGNC:21698;_HGNC:22788` for single genes). If given, the report summary shows `Test(s)` (from `indication`, e.g. `R208.1 Inherited breast cancer and ovarian cancer`; line omitted if there are none, e.g. single genes) and `Panel(s) / gene(s) included in report` (panel name(s) with version, e.g. `PARP inhibitor (breast) v2.0`, and / or comma separated HGNC IDs) instead of the panel name derived from the panel BED file name. The clinical report summary shows the same `Test(s)` and `Gene panel(s)` (same text as `Panel(s) / gene(s) included in report`)
 - `summary`: boolean option to include summary of genes / transcripts used in report (default: False)
 - `summary_file`: boolean option to output summary text to a .txt file. (default: False)
 - `per_chromosome_coverage`: boolean option to include global per-chromosome coverage plots in report (default: False)
