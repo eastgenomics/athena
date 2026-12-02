@@ -9,7 +9,9 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # pinned: ubuntu-latest (26.04) has no Python 3.8 build for setup-python,
+    # and 3.8 matches the DNAnexus app runtime and pinned requirements
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
