@@ -334,7 +334,7 @@ class loadData():
 
 
     @staticmethod
-    def get_panel_name(panel, panel_name=None, indication=None):
+    def get_panel_name(panel, panel_name=None, indication=None, gms=False):
         """
         Get panel details for displaying in the report summary.
 
@@ -349,14 +349,24 @@ class loadData():
         Otherwise a single panel(s) / gene(s) line is derived from the
         panel bed file name.
 
+        If gms is True the panel(s) / gene(s) line is labelled
+        "GMS panel(s) / gene(s) included in report" instead.
+
         Args:
             - panel (file): panel bed file
             - panel_name (str): ';' separated panel name(s) with version
                 and / or HGNC IDs
             - indication (str): ';' separated clinical indication(s)
+            - gms (bool): label the panel(s) / gene(s) line as GMS
+                panel(s) (default: False)
         Returns:
             - panel (str): HTML formatted str for displaying in report
         """
+        panel_label = (
+            "GMS panel(s) / gene(s) included in report" if gms
+            else "Panel(s) / gene(s) included in report"
+        )
+
         if panel_name and panel_name.strip():
             lines = []
 
@@ -367,7 +377,7 @@ class loadData():
 
             lines.append(
                 (
-                    "Panel(s) / gene(s) included in report",
+                    panel_label,
                     utils.format_panel_string(panel_name)
                 )
             )
@@ -387,10 +397,7 @@ class loadData():
             ]
             panel_name = [x.replace("_", " ") for x in panel_name if x]
             panel_name = ",&nbsp".join(panel_name)
-            panel = (
-                "<li>Panel(s) / gene(s) included in report: "
-                f"<b>{panel_name}</b></li>"
-            )
+            panel = f"<li>{panel_label}: <b>{panel_name}</b></li>"
         else:
             panel = ""
 

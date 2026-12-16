@@ -107,6 +107,13 @@
       "help": "';' separated panel name(s) with version and / or HGNC IDs, as given to the variant workbook (e.g. 'PARP inhibitor (breast)_2.0' or '_HGNC:21698;_HGNC:22788'). If given, the report summary and clinical report summary show Test(s) (from indication; omitted if there are none) and Panel(s) / gene(s) (panel name(s) as 'name vX' and / or HGNC IDs) instead of the panel name derived from the panel bed file name."
     },
     {
+      "name": "gms",
+      "label": "GMS panel(s)",
+      "class": "boolean",
+      "default": false,
+      "help": "If true, the panel name lines in the report summary and clinical report summary are labelled 'GMS panel(s) / gene(s) included in report' and 'GMS panel(s)' respectively. Default: False"
+    },
+    {
       "name": "panel_filters",
       "label": "panel filters",
       "class": "string",

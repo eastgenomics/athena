@@ -125,6 +125,34 @@ class TestGetPanelName(TestCase):
         """
         self.assertEqual(loadData.get_panel_name(None, None), "")
 
+    def test_gms_labels_panel_name_as_gms_panel(self):
+        """
+        Test that with gms the panel line is labelled GMS panel(s) and the
+        test(s) line is unchanged
+        """
+        self.assertEqual(
+            loadData.get_panel_name(
+                None,
+                "PARP inhibitor (breast)_2.0",
+                "R444.1_PARP inhibitor (breast)_P",
+                gms=True
+            ),
+            "<li>Test(s): <b>R444.1 PARP inhibitor (breast)</b></li>\n"
+            "<li>GMS panel(s) / gene(s) included in report: "
+            "<b>PARP inhibitor (breast) v2.0</b></li>"
+        )
+
+    def test_gms_labels_bed_derived_name_as_gms_panel(self):
+        """
+        Test that with gms the name derived from the bed file is labelled
+        GMS panel(s)
+        """
+        self.assertEqual(
+            loadData.get_panel_name("R208.1_b38.bed", gms=True),
+            "<li>GMS panel(s) / gene(s) included in report: "
+            "<b>R208.1</b></li>"
+        )
+
 
 class TestLoadDataFile(TestCase):
     """
