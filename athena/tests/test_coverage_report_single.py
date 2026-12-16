@@ -24,13 +24,17 @@ class TestWriteSummary(TestCase):
         {"gene": ["BRCA1"], "tx": ["NM_007294.4"], 20: [100.0]}
     )
 
-    def get_rows(self, indication, panel_name):
+    def get_summary(self, indication, panel_name, gms=False):
+        return generateReport(20).write_summary(
+            self.cov_summary, "100", "sample", None, indication, panel_name,
+            gms
+        )
+
+    def get_rows(self, indication, panel_name, gms=False):
         """
         Return the rows before the gene list in the clinical report summary
         """
-        summary = generateReport(20).write_summary(
-            self.cov_summary, "100", "sample", None, indication, panel_name
-        )
+        summary = self.get_summary(indication, panel_name, gms)
         rows = summary.split('padding-top:10px">')[1].split("BRCA1")[0]
 
         return [row for row in rows.split("<br></br>") if row.strip()]
@@ -79,3 +83,36 @@ class TestWriteSummary(TestCase):
 
     def test_no_panel_name_or_indication_has_no_rows(self):
         self.assertEqual(self.get_rows(None, None), [])
+
+    def test_gms_labels_panel_as_gms_panel(self):
+        self.assertEqual(
+            self.get_rows(
+                "R208.1_Inherited breast cancer and ovarian cancer_P",
+                "Inherited breast cancer and ovarian cancer_2.5",
+                gms=True
+            ),
+            [
+                "Test(s): R208.1 Inherited breast cancer and ovarian cancer",
+                "GMS panel(s): Inherited breast cancer and ovarian cancer v2.5"
+            ]
+        )
+
+    def test_gms_without_panel_name_labels_indication_as_gms_panel(self):
+        self.assertEqual(
+            self.get_rows(
+                "R208.1_Inherited breast cancer and ovarian cancer_P",
+                None,
+                gms=True
+            ),
+            [
+                "GMS panel(s): R208.1 Inherited breast cancer and ovarian "
+                "cancer"
+            ]
+        )
+
+    def test_gms_leaves_coverage_sentence_unchanged(self):
+        summary = self.get_summary(
+            None, "PARP inhibitor (breast)_2.0", gms=True
+        )
+        self.assertIn("% of this panel was sequenced", summary)
+        self.assertNotIn("Gene panel(s)", summary)

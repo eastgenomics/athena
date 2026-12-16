@@ -992,7 +992,7 @@ class generateReport():
 
     def write_summary(
         self, cov_summary, panel_pct_coverage, output_prefix, write_file=None,
-        indication=None, panel_name=None
+        indication=None, panel_name=None, gms=False
     ):
         """
         Write summary paragraph with sequencing details and list of
@@ -1011,6 +1011,8 @@ class generateReport():
             - panel_name (str): ';' separated panel name(s) with version
                 and / or HGNC IDs, displayed as Gene panel(s) in the
                 clinical report summary section (default: None)
+            - gms (bool): label the panel line as GMS panel(s) instead
+                of Gene panel(s) (default: False)
         Returns:
             - summary_text (str): summary text with req. HTML markup
 
@@ -1027,6 +1029,8 @@ class generateReport():
         max-height:500px;"><div id="summary_text" style="font-size: 14px;
         padding-bottom: 15px; padding-top:10px">"""
 
+        panel_label = "GMS panel(s)" if gms else "Gene panel(s)"
+
         if panel_name and panel_name.strip():
             tests = utils.get_tests(indication) if indication else []
             if tests:
@@ -1034,10 +1038,10 @@ class generateReport():
                 summary_text += f"Test(s): {tests_text}<br></br>"
 
             panel_text = html.escape(utils.format_panel_string(panel_name))
-            summary_text += f"Gene panel(s): {panel_text}<br></br>"
+            summary_text += f"{panel_label}: {panel_text}<br></br>"
         elif indication:
             indication = utils.clean_indication(indication)
-            summary_text += f"Gene panel(s): {indication}<br></br>"
+            summary_text += f"{panel_label}: {indication}<br></br>"
 
         sub90 = ""
 
@@ -1360,7 +1364,7 @@ class generateReport():
         print(f"Output report written to {outfile}")
 
 
-def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, panel, per_base_coverage=None, panel_name=None, indication=None):
+def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, panel, per_base_coverage=None, panel_name=None, indication=None, gms=False):
     """
     Load in raw coverage data, coverage stats file and template.
 
@@ -1380,6 +1384,7 @@ def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, 
                         HGNC IDs, displayed instead of name derived from panel
         - indication (str): ';' separated clinical indication(s), used to
                         display R code(s) when panel_name is given
+        - gms (bool): label the panel(s) / gene(s) line as GMS panel(s)
 
     Returns:
         - cov_stats (df): df of coverage stats for each exon
@@ -1410,7 +1415,7 @@ def load_files(load, threshold, exon_stats, gene_stats, raw_coverage, snp_vcfs, 
     )
     flagstat, build = load.get_build_and_stats(gene_stats)
     version = load.get_athena_ver()
-    panel = load.get_panel_name(panel, panel_name, indication)
+    panel = load.get_panel_name(panel, panel_name, indication, gms)
     vcfs = load.get_snp_vcfs(snp_vcfs)
 
     # check if given low coverage threshold is valid
@@ -1500,6 +1505,13 @@ def parse_args():
         required=False
     )
     parser.add_argument(
+        '--gms',
+        help='(Optional) If passed, the panel name lines in the summary and\
+        the clinical report summary are labelled "GMS panel(s) / gene(s)\
+        included in report" and "GMS panel(s)" respectively.',
+        default=False, action='store_true'
+    )
+    parser.add_argument(
         '-i', '--indication', nargs='?',
         help="string of clinical indication to display in summary",
         required=False
@@ -1581,7 +1593,8 @@ def main():
             args.panel,
             args.per_base_coverage,
             args.panel_name,
-            args.indication
+            args.indication,
+            args.gms
         )
 
     # get total cores available
@@ -1678,7 +1691,7 @@ def main():
         # summary text to be included
         summary_text = report.write_summary(
             cov_summary, panel_pct_coverage, args.sample_name,
-            args.summary_file, args.indication, args.panel_name
+            args.summary_file, args.indication, args.panel_name, args.gms
         )
     else:
         summary_text = ""
